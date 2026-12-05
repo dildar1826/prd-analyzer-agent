@@ -21,10 +21,18 @@ import re
 # CONFIGURATION
 # =====================================================
 
-API_KEY = st.secrets["GEMINI_API_KEY"]
-MODEL = "gemini-3.5-flash"
+# Get default API key from Streamlit Secrets
+DEFAULT_API_KEY = st.secrets.get("GEMINI_API_KEY", "")
 
-APP_NAME = "PRD Guardian"
+# Let the user optionally provide their own key
+user_api_key = st.sidebar.text_input(
+    "Gemini API Key (optional)",
+    type="password",
+    placeholder="Leave empty to use the default API key"
+)
+
+# Use the user's key if provided; otherwise use the default
+API_KEY = user_api_key.strip() if user_api_key.strip() else DEFAULT_API_KEY
 
 # =====================================================
 # PAGE CONFIGURATION
@@ -126,6 +134,7 @@ functional completeness, business logic, consistency, feasibility,
 security, non-functional requirements and testability.
 
 Rules:
+- Give "This is not a PRD" if the input is not a PRD.
 - Base findings strictly on the supplied document.
 - Never invent missing content or claim something is absent
   without checking the document.
