@@ -18,6 +18,8 @@ from streamlit.errors import StreamlitSecretNotFoundError
 import json
 import re
 
+MODEL = "gemini-3.5-flash"
+
 # =====================================================
 # PAGE CONFIGURATION
 # =====================================================
@@ -29,7 +31,6 @@ st.set_page_config(
 )
 
 APP_NAME = "PRD Guardian"
-MODEL = "gemini-3.5-flash"
 try:
     DEFAULT_API_KEY = st.secrets.get("GEMINI_API_KEY", "")
 except StreamlitSecretNotFoundError:
@@ -594,13 +595,7 @@ with st.sidebar:
     st.divider()
 
     st.markdown("### API Configuration")
-    api_key = st.text_input(
-        "Gemini API Key (optional)",
-        value="",
-        type="password",
-        placeholder="Leave empty to use the default API key"
-    )
-    api_key = api_key.strip() or DEFAULT_API_KEY.strip()
+    st.caption("Gemini API key is managed through Streamlit Secrets.")
 
     st.caption(f"Model: `{MODEL}`")
 
@@ -621,6 +616,8 @@ with st.sidebar:
 
     st.divider()
     st.caption("PRD Guardian · AI Requirements Auditor")
+
+api_key = DEFAULT_API_KEY.strip()
 
 
 # =====================================================
