@@ -21,7 +21,7 @@ import re
 # CONFIGURATION
 # =====================================================
 
-API_KEY = "PASTE_YOUR_API_KEY_HERE"
+API_KEY = st.secrets["GEMINI_API_KEY"]
 MODEL = "gemini-3.5-flash"
 
 APP_NAME = "PRD Guardian"
