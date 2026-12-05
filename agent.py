@@ -4,7 +4,7 @@ from google import genai
 from google.genai import types
 from pypdf import PdfReader
 from reportlab.lib import colors
-from reportlab.lib.pagesizes import A3
+from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (
@@ -14,25 +14,9 @@ from reportlab.platypus import (
 from xml.sax.saxutils import escape
 from io import BytesIO
 from datetime import datetime
+from streamlit.errors import StreamlitSecretNotFoundError
 import json
 import re
-
-# =====================================================
-# CONFIGURATION
-# =====================================================
-
-# Get default API key from Streamlit Secrets
-DEFAULT_API_KEY = st.secrets.get("GEMINI_API_KEY", "")
-
-# Let the user optionally provide their own key
-user_api_key = st.sidebar.text_input(
-    "Gemini API Key (optional)",
-    type="password",
-    placeholder="Leave empty to use the default API key"
-)
-
-# Use the user's key if provided; otherwise use the default
-API_KEY = user_api_key.strip() if user_api_key.strip() else DEFAULT_API_KEY
 
 # =====================================================
 # PAGE CONFIGURATION
@@ -43,6 +27,13 @@ st.set_page_config(
     page_icon="🛡️",
     layout="wide"
 )
+
+APP_NAME = "PRD Guardian"
+MODEL = "gemini-3.5-flash"
+try:
+    DEFAULT_API_KEY = st.secrets.get("GEMINI_API_KEY", "")
+except StreamlitSecretNotFoundError:
+    DEFAULT_API_KEY = ""
 
 st.markdown("""
 <style>
@@ -602,12 +593,14 @@ with st.sidebar:
 
     st.divider()
 
+    st.markdown("### API Configuration")
     api_key = st.text_input(
-        "Gemini API Key",
-        value=API_KEY if "PASTE_" not in API_KEY else "",
+        "Gemini API Key (optional)",
+        value="",
         type="password",
-        placeholder="Enter your Gemini API key"
+        placeholder="Leave empty to use the default API key"
     )
+    api_key = api_key.strip() or DEFAULT_API_KEY.strip()
 
     st.caption(f"Model: `{MODEL}`")
 
@@ -671,8 +664,11 @@ if uploaded_file:
 
     if st.button("🔍 Analyze PRD", use_container_width=True):
 
-        if not api_key.strip():
-            st.error("Please enter your Gemini API key in the sidebar.")
+        if not api_key:
+            st.error(
+                "No Gemini API key is configured. Add GEMINI_API_KEY to "
+                "Streamlit Secrets or enter one in the sidebar."
+            )
             st.stop()
 
         try:
@@ -698,7 +694,7 @@ if uploaded_file:
                 "Gemini is reviewing your requirements. "
                 "This may take a little while..."
             ):
-                result = analyze_prd(document_text, api_key.strip())
+                result = analyze_prd(document_text, api_key)
 
             st.session_state["audit_result"] = result
             st.session_state["audit_filename"] = uploaded_file.name
@@ -712,7 +708,11 @@ if uploaded_file:
             )
 
         except Exception as error:
-            st.error(f"Analysis failed: {error}")
+            error_message = str(error)
+            for secret in (api_key, DEFAULT_API_KEY):
+                if secret:
+                    error_message = error_message.replace(secret, "[REDACTED]")
+            st.error(f"Analysis failed: {error_message}")
 
 
 # =====================================================
@@ -916,7 +916,11 @@ if "audit_result" in st.session_state:
         )
 
     except Exception as error:
-        st.error(f"PDF generation failed: {error}")
+        error_message = str(error)
+        for secret in (api_key, DEFAULT_API_KEY):
+            if secret:
+                error_message = error_message.replace(secret, "[REDACTED]")
+        st.error(f"PDF generation failed: {error_message}")
 
     with st.expander("View raw JSON response"):
         st.json(data)
